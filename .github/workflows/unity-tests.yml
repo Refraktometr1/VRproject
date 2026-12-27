@@ -1,0 +1,66 @@
+name: Unity tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  activation:
+    name: Check Unity activation settings
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.activation.outputs.configured }}
+    steps:
+      - id: activation
+        env:
+          CONFIGURED: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        run: |
+          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [ "$CONFIGURED" != true ]; then
+            echo "::warning::Unity tests skipped because activation secrets are unavailable. See Docs/QuestChecks.md."
+            echo "Unity tests **did not run**. Check the Actions secrets or run both suites locally for fork PRs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  tests:
+    needs: activation
+    if: needs.activation.outputs.configured == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        suite: [editmode, playmode]
+    name: Unity ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run ${{ matrix.suite }}
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: v0.1.86
+          containerRegistryImageVersion: '4.0.0'
+          testMode: ${{ matrix.suite }}
+          coverageEnabled: false
+          githubToken: ''
+          artifactsPath: artifacts
+      - name: Save Unity logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unity-${{ matrix.suite }}
+          path: artifacts
+          if-no-files-found: error
+          retention-days: 14

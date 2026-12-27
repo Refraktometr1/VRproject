@@ -27,7 +27,9 @@ The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) us
 | Free practice | X or B | X starts the six-strike check. B returns to adjustment. |
 | Guided check | B | Cancel and return to free practice. |
 
-The drum row stays fixed to the deck. Free practice adds 18 mm of tolerance at the rim. Calibration and the reach check use the visible drumhead. The guide highlights one drum and names the hand to use. A correct hit advances the prompt. Finish all six to resume free practice. Adjustments last for this session.
+The drum row stays fixed to the deck. Spacing leaves at least 5 mm between shells at every drum size. Free practice adds 18 mm of tolerance at the rim. The guide names the hand to use and highlights the active drum. Its gold outer edge matches the precise hit radius. Finish all six prompts to resume free practice. Adjustments last for this session.
+
+If **CHECK TRACKING** appears, the guide pauses and hides the ring. Bring the headset and both controllers back into tracking, lift the stick and strike again to continue from the same prompt. If Sakura River fails to load, press **A** to retry. In the Editor, focus the Game view and press **Enter**.
 
 ## Architecture and verification
 
@@ -35,4 +37,4 @@ Zenject's [ProjectContext](Assets/Resources/ProjectContext.prefab) creates a sin
 
 The [detector](Assets/Scripts/Gameplay/StrikeDetector.cs) checks a segment between consecutive stick tips and interpolates the crossing time. Each hand must lift 35 mm above the plane before another strike. Tracking loss, recentering or moving the layout invalidates old samples. Tune these values in [Practice.asset](Assets/Settings/TaikoRush/Practice.asset). Enable **Single Drum** there for the initial right-hand checkpoint.
 
-Run the Edit Mode and Play Mode suites in Unity Test Runner, then follow the [Quest checklist](Docs/QuestChecks.md). The project includes the [MIT-licensed Zenject runtime and Editor tools](Assets/Plugins/Zenject/LICENSE.txt) from Extenject 9.2.0. Builds, caches and signing keys stay local.
+Run the Edit Mode and Play Mode suites in Unity Test Runner, then follow the [Quest checklist](Docs/QuestChecks.md). The [PR workflow](.github/workflows/unity-tests.yml) runs both suites when [Unity activation is configured](Docs/QuestChecks.md#github-actions). The project includes the [MIT-licensed Zenject runtime and Editor tools](Assets/Plugins/Zenject/LICENSE.txt) from Extenject 9.2.0. Builds, caches and signing keys stay local.
