@@ -12,3 +12,7 @@
 *.json text eol=lf
 *.png binary
 *.policy binary
+*.wav binary
+*.dll binary
+Assets/Plugins/Zenject/** linguist-vendored
+Assets/Art/TaikoRush/*.asset linguist-generated
