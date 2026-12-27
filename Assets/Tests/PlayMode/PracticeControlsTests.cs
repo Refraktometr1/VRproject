@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -56,6 +57,127 @@ namespace TaikoRush.Tests
                 view.sounds[i] = instance.GetComponent<AudioSource>();
             }
             return view;
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayClearsTheCourseAndBeatEffectsButKeepsCalibration()
+        {
+            var root = new GameObject("Ride controls");
+            if (!Object.FindAnyObjectByType<AudioListener>()) root.AddComponent<AudioListener>();
+            var settings = ScriptableObject.CreateInstance<PracticeSettings>();
+            var view = CreateView(root);
+            Transform Scenery(string name)
+            {
+                var obj = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                obj.transform.SetParent(root.transform, false);
+                obj.GetComponent<MeshFilter>().sharedMesh =
+                    AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/Art/TaikoRush/{name}.asset");
+                obj.GetComponent<MeshRenderer>().sharedMaterial =
+                    AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/TaikoRush/Sakura Ink.mat");
+                return obj.transform;
+            }
+            view.deck = Scenery("Cedar deck");
+            view.water = Scenery("Sakura River");
+            view.gate = Scenery("River gate");
+            view.west = Scenery("West orchard");
+            view.east = Scenery("East orchard");
+            view.song = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/TaikoRush/PetalCurrent.wav");
+            var controls = new Controls();
+            var kit = new PracticeKit(settings.releaseHeight, settings.practiceMargin);
+            using var session = new PracticeSession(new PracticeSessionRegistry(), kit, settings,
+                controls, new Poses(), new CalibrationService(0, .04f, view.ModelWidth), view);
+            session.Requested += command =>
+            {
+                if (command == Command.Cancel) session.SetMode(Mode.Free);
+            };
+            try
+            {
+                session.Initialize();
+                session.SetMode(Mode.Calibration);
+                for (int frame = 0; frame < 30 && !kit.Placed; frame++)
+                {
+                    session.Tick();
+                    yield return null;
+                }
+                Assert.True(kit.Placed);
+                var layout = kit.Layout;
+                session.SetMode(Mode.Free);
+                controls.Confirm = true;
+                session.Tick();
+                controls.Confirm = false;
+                Assert.AreEqual(Mode.Ride, kit.Mode);
+                var previous = session.CurrentRide;
+                Assert.AreEqual(RideType.Song, previous.Type);
+                var course = root.transform.Find("River course");
+                var start = course.position;
+                previous.Tick(55.5);
+                session.Tick();
+                Assert.AreEqual(55.5, previous.Elapsed);
+                Assert.AreEqual(56, previous.Notes[previous.Results].Time);
+                Assert.True(view.row.gameObject.activeInHierarchy);
+                Assert.AreEqual(2, root.GetComponentsInChildren<MeshFilter>().Count(m => m.name == "Beat ring"));
+                previous.Strike(Drum.Right, 56);
+                previous.Tick(56.1);
+                session.Tick();
+                Assert.AreEqual(Route.Shrine, previous.Course);
+                Assert.IsTrue(root.GetComponentsInChildren<MeshFilter>().Any(m => m.name == "Bow ripples"));
+                foreach (var note in previous.Notes.Skip(previous.Results))
+                    previous.Strike(note.Drum ?? Drum.Right, note.Time);
+                previous.Tick(120);
+                session.Tick();
+                Assert.AreEqual(Mode.Finish, kit.Mode);
+                Assert.That(view.heading.text, Does.Contain("Shrine"));
+                Assert.Greater(previous.Score, 0);
+                Assert.Greater(previous.Spirit, 0);
+                Assert.AreEqual(120, previous.Results);
+                controls.Check = true;
+                session.Tick();
+                Assert.That(view.heading.text, Does.Contain("Which route"));
+                controls.Check = false;
+                controls.Back = true;
+                session.Tick();
+                controls.Back = false;
+                Assert.AreEqual(Mode.Finish, kit.Mode);
+                controls.Confirm = true;
+                session.Tick();
+                controls.Confirm = false;
+                var fresh = session.CurrentRide;
+                Assert.AreNotSame(previous, fresh);
+                Assert.AreEqual(Mode.Ride, kit.Mode);
+                Assert.AreEqual(0, fresh.Elapsed);
+                Assert.AreEqual(0, fresh.Score + fresh.Spirit + fresh.Combo + fresh.BestCombo + fresh.Results);
+                Assert.AreEqual(Route.Undecided, fresh.Course);
+                Assert.IsNull(fresh.SelectedSide);
+                Assert.AreEqual(Grade.None, fresh.LastGrade);
+                Assert.AreEqual(layout, kit.Layout);
+                Assert.AreEqual(start, course.position);
+                Assert.False(root.GetComponentsInChildren<MeshFilter>().Any(m =>
+                    m.name == "Beat ring" || m.name == "Bow ripples"));
+                Assert.AreEqual(1, root.GetComponents<AudioSource>().Length);
+                foreach (var type in new[] { RideType.ForkTest, RideType.StraightTest })
+                {
+                    controls.Back = true;
+                    session.Tick();
+                    controls.Back = false;
+                    Assert.AreEqual(Mode.Free, kit.Mode);
+                    Assert.IsNull(session.CurrentRide);
+                    Assert.False(course.gameObject.activeSelf);
+                    controls.Reset = true;
+                    session.Tick();
+                    controls.Reset = false;
+                    controls.Confirm = true;
+                    session.Tick();
+                    controls.Confirm = false;
+                    Assert.AreEqual(type, session.CurrentRide.Type);
+                    Assert.AreEqual(32, session.CurrentRide.Duration);
+                    Assert.AreEqual(type == RideType.ForkTest, course.Find("Two channels").gameObject.activeSelf);
+                }
+            }
+            finally
+            {
+                Object.Destroy(root);
+                Object.Destroy(settings);
+            }
         }
 
         [UnityTest]

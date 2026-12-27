@@ -21,6 +21,12 @@ namespace TaikoRush
         float angle;
         double lastTime;
         float completedUntil;
+        RideType selection;
+        RiverRide ride;
+        double songStart, songTime;
+        Playtest survey;
+        bool feedbackSaved;
+        public RiverRide CurrentRide => ride;
         public event Action<Command> Requested;
 
         public PracticeSession(IPracticeSessionRegistry registry, PracticeKit kit, PracticeSettings settings,
@@ -49,6 +55,13 @@ namespace TaikoRush
 
         public void SetMode(Mode mode)
         {
+            if (ride != null)
+            {
+                view.StopRide();
+                ride = null;
+                survey = null;
+                kit.Invalidate();
+            }
             kit.Switch(mode);
             completedUntil = 0;
             if (mode == Mode.Calibration) calibration.Reset();
@@ -65,7 +78,11 @@ namespace TaikoRush
             bool ready = head.Valid && (settings.singleDrum || left.Valid) && right.Valid;
             if (!head.Valid) left = right = default;
 
-            if (kit.Mode == Mode.Calibration)
+            if (kit.Mode == Mode.Finish)
+            {
+                FinishInput(ready);
+            }
+            else if (kit.Mode == Mode.Calibration)
             {
                 if (controls.Reset) ResetPlacement();
                 if (!kit.Placed)
@@ -85,20 +102,78 @@ namespace TaikoRush
             }
             else if (controls.Back)
             {
-                Requested?.Invoke(kit.Mode == Mode.Guided ? Command.Cancel : Command.Recalibrate);
+                Requested?.Invoke(kit.Mode == Mode.Free ? Command.Recalibrate : Command.Cancel);
             }
-            else if (kit.Mode == Mode.Free && ready && controls.Check && !settings.singleDrum)
-                Requested?.Invoke(Command.StartCheck);
+            else if (kit.Mode == Mode.Free && ready && !settings.singleDrum)
+            {
+                if (controls.Check) Requested?.Invoke(Command.StartCheck);
+                else if (controls.Reset) selection = (RideType)(((int)selection + 1) % 3);
+                else if (controls.Confirm) StartRide();
+            }
 
             view.Stick(Hand.Left, settings.singleDrum ? default : left, angle);
             view.Stick(Hand.Right, right, angle);
+            if (kit.Mode == Mode.Finish) return;
+            if (kit.Mode == Mode.Ride) songTime = AudioSettings.dspTime - songStart;
             if (kit.Step(now, left, right, angle, settings.stickLength))
             {
                 Requested?.Invoke(Command.Cancel);
                 completedUntil = Time.unscaledTime + 2;
             }
-            if (kit.Placed)
-                view.ShowActivity(kit, ready, Time.unscaledTime < completedUntil);
+            if (kit.Mode == Mode.Ride)
+            {
+                ride.Tick(songTime);
+                view.ShowRide(ride, ready);
+                if (ride.Finished)
+                {
+                    kit.Switch(Mode.Finish);
+                    view.ShowFinish(ride, "X   Feedback");
+                }
+            }
+            else if (kit.Placed)
+                view.ShowActivity(kit, ready, Time.unscaledTime < completedUntil, selection);
+        }
+
+        void StartRide()
+        {
+            ride = new RiverRide(selection);
+            survey = null;
+            feedbackSaved = false;
+            kit.Switch(Mode.Ride);
+            songStart = view.BeginRide(ride);
+        }
+
+        void FinishInput(bool ready)
+        {
+            if (!controls.Back && !controls.Check && !controls.Confirm && !controls.Reset) return;
+            bool failed = false;
+            if (survey != null)
+            {
+                if (controls.Back) survey = null;
+                else if (controls.Check || controls.Confirm || controls.Reset)
+                {
+                    bool? answer = controls.Reset ? (bool?)null : controls.Check;
+                    if (survey.Answer(answer))
+                    {
+                        feedbackSaved = survey.Save();
+                        failed = !feedbackSaved;
+                        survey = null;
+                    }
+                }
+            }
+            else if (controls.Back)
+            {
+                Requested?.Invoke(Command.Cancel);
+                return;
+            }
+            else if (ready && controls.Confirm)
+            {
+                StartRide();
+                return;
+            }
+            else if (controls.Check && !feedbackSaved) survey = new Playtest(ride);
+            if (survey != null) view.ShowQuestion(survey);
+            else view.ShowFinish(ride, feedbackSaved ? "Saved" : failed ? "X   Retry save" : "X   Feedback");
         }
 
         void Adjust()
@@ -129,6 +204,8 @@ namespace TaikoRush
 
         void OnHit(DrumHit hit)
         {
+            // Preserve the sub-frame plane crossing, expressed on the DSP clock.
+            if (kit.Mode == Mode.Ride) ride.Strike(hit.Drum, songTime - (lastTime - hit.Time));
             float strength = settings.strength.Evaluate(hit.Speed);
             view.Respond(hit, strength);
             controls.Pulse(hit.Hand, strength, settings.pulseSeconds);

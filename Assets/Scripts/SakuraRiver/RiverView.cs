@@ -13,6 +13,11 @@ namespace TaikoRush
         public Transform sign;
         public TextMesh heading;
         public TextMesh detail;
+        public Transform deck, water, west, east, gate;
+        public AudioClip song;
+        RiverScenery scenery;
+        AudioSource music;
+        int lastHudFrame = -1;
 
         const int RingsPerDrum = 4;
         readonly int[] nextRing = new int[3];
@@ -25,6 +30,14 @@ namespace TaikoRush
         public void Setup(PracticeSettings settings)
         {
             single = settings.singleDrum;
+            if (song && !music)
+            {
+                music = gameObject.AddComponent<AudioSource>();
+                music.playOnAwake = false;
+                music.spatialBlend = 0;
+                music.clip = song;
+                scenery = new RiverScenery(this);
+            }
             if (rings == null)
             {
                 // The prefab supplies the first ring. Allocate the rest before any strikes.
@@ -55,6 +68,16 @@ namespace TaikoRush
 
         public void Place(DrumLayout layout)
         {
+            if (deck)
+            {
+                Vector3 center = layout.Center - layout.Facing * Vector3.forward * .58f;
+                center.y = 0;
+                deck.SetPositionAndRotation(center, layout.Facing);
+                water.SetPositionAndRotation(center, layout.Facing);
+                west.SetPositionAndRotation(center, layout.Facing);
+                east.SetPositionAndRotation(center, layout.Facing);
+                gate.SetPositionAndRotation(center, layout.Facing);
+            }
             row.SetPositionAndRotation(layout.Center, layout.Facing);
             row.gameObject.SetActive(true);
             for (int i = 0; i < drums.Length; i++)
@@ -92,7 +115,7 @@ namespace TaikoRush
             Text("TAIKO RUSH   /   SAKURA RIVER", message);
         }
 
-        public void ShowActivity(PracticeKit kit, bool ready, bool completed)
+        public void ShowActivity(PracticeKit kit, bool ready, bool completed, RideType selection = RideType.Song)
         {
             bool guided = kit.Mode == Mode.Guided;
             for (int i = 0; i < targets.Length; i++)
@@ -112,9 +135,89 @@ namespace TaikoRush
                 int step = kit.Guide.Progress;
                 Text(GuideTitles[step], "Strike the gold ring with the indicated hand     /     B   Cancel");
             }
-            else Text(completed ? "REACH CHECK    /    6 OF 6" : "SAKURA RIVER    /    FREE PRACTICE",
-                single ? "B   Adjust kit" : "X   Check reach       /       B   Adjust kit");
+            else if (single) Text("FREE PRACTICE", "B   Adjust kit");
+            else Text(completed ? "REACH CHECK    /    6 OF 6" : RideTitles[(int)selection],
+                "A   Start     /     Y   Change ride     /     X   Reach check     /     B   Fit kit\nStrike as the jade rings land");
         }
+
+        static readonly string[] RideTitles = {
+            "PETAL CURRENT     /     2:00", "FORK TEST     /     0:32", "STRAIGHT TEST     /     0:32"
+        };
+
+        public double BeginRide(RiverRide ride)
+        {
+            StopRide();
+            scenery.SetCourse(ride);
+            music.volume = .78f;
+            music.timeSamples = ride.Offset * song.frequency;
+            double start = AudioSettings.dspTime + .3;
+            music.PlayScheduled(start);
+            music.SetScheduledEndTime(start + ride.Duration);
+            return start;
+        }
+
+        public void StopRide()
+        {
+            if (music) music.Stop();
+            scenery?.SetCourse(null);
+            foreach (var sound in sounds) sound.Stop();
+            foreach (var ring in rings) ring.gameObject.SetActive(false);
+            foreach (var target in targets) target.gameObject.SetActive(false);
+            lastHudFrame = -1;
+        }
+
+        public void ShowRide(RiverRide ride, bool tracked)
+        {
+            scenery.Show(ride);
+            double time = ride.Elapsed;
+            if (ride.Type != RideType.Song && time > ride.Duration - 1)
+                music.volume = .78f * (float)(ride.Duration - time);
+            for (int i = 0; i < targets.Length; i++)
+            {
+                bool due = ride.Results < ride.Notes.Count &&
+                    ride.Notes[ride.Results].Time - time <= RiverRide.PerfectWindow &&
+                    ride.Accepts(ride.Results, (Drum)i);
+                if (targets[i].gameObject.activeSelf != due) targets[i].gameObject.SetActive(due);
+            }
+            // Avoid rebuilding TextMesh strings at headset refresh rate.
+            int frame = (int)(time * 15);
+            if (lastHudFrame == frame) return;
+            lastHudFrame = frame;
+            string grade = ride.Results > 0 && time - ride.LastResultTime < .48 ? ride.LastGrade.ToString() : "";
+            string line = $"{ride.Score} pts     Combo {ride.Combo}     Spirit {ride.Spirit}     {grade}";
+            string message;
+            if (!tracked) message = "Check tracking    /    B   Exit";
+            else if (time < 3) message = "Strike as each jade ring lands    /    B   Exit";
+            else if (time >= ride.ChoiceTime - 4 && time < ride.ChoiceTime + 3)
+            {
+                if (!ride.Fork) message = "Either side   /   Center   /   Same side";
+                else if (ride.SelectedSide.HasValue)
+                    message = ride.Course == Route.Garden ? "Garden locked    /    Left   Center   Left" :
+                        "Shrine locked    /    Right   Center   Right";
+                else message = "LEFT   Garden      /      RIGHT   Shrine\nChoose a side, hit center, repeat the side";
+            }
+            else
+            {
+                string place = ride.Course == Route.Undecided ? "Sakura River" :
+                    ride.Defaulted ? "Garden (auto)" : ride.Course.ToString();
+                message = $"{place}     /     {(int)time / 60}:{(int)time % 60:00} of {ride.Duration / 60}:{ride.Duration % 60:00}     /     B   Exit";
+            }
+            Text(line, message);
+        }
+
+        public void ShowFinish(RiverRide ride, string feedback)
+        {
+            string next = ride.Course == Route.Garden ? "Try Shrine" :
+                ride.Course == Route.Shrine ? "Try Garden" : "Try the fork";
+            string route = ride.Defaulted ? "Garden (auto)" : ride.Course.ToString();
+            Text($"{route}  /  {ride.Score} pts  /  Best {ride.BestCombo}  /  Spirit {ride.Spirit}",
+                $"{ride.Perfects} Perfect    {ride.Goods} Good    {ride.Misses} Miss    /    {ride.Duration}s\n" +
+                $"A   Replay    /    {feedback}    /    B   Menu    /    {next}");
+        }
+
+        public void ShowQuestion(Playtest survey) => Text(survey.Question, survey.Options);
+
+        void OnDestroy() => scenery?.Dispose();
 
         static readonly string[] GuideTitles = {
             "1 / 6     LEFT HAND     +     LEFT DRUM", "2 / 6     LEFT HAND     +     CENTER",

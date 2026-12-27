@@ -5,7 +5,7 @@ namespace TaikoRush
 {
     public enum Hand { Left, Right }
     public enum Drum { Left, Center, Right }
-    public enum Mode { Waiting, Calibration, Free, Guided }
+    public enum Mode { Waiting, Calibration, Free, Guided, Ride, Finish }
     public enum Command { Confirm, Recalibrate, StartCheck, Cancel }
 
     public interface IPracticeSession

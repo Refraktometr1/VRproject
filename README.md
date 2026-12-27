@@ -1,8 +1,8 @@
 # TAIKO RUSH — Sakura River
 
-Phase 1 is a stationary three-drum practice deck for standalone Meta Quest. Use two Touch controllers to play either stick on any drum. A swing produces a drum sound, a visible impact and a pulse in the striking hand. Practice and the optional reach check have no scoring, energy changes or timed misses.
+Play **Petal Current**, a two-minute taiko and electronic instrumental for standalone Meta Quest. Strike three drums with either Touch controller. At the fork, play **Left → Center → Left** to visit the petal garden or **Right → Center → Right** to pass under the shrine gate. Both paths share the same recording, 120 notes and finish time.
 
-![Sakura River guided reach check, rendered in the Unity Editor with sample poses](Docs/SakuraRiver.png)
+![Two jade rings offer a choice between the garden and the shrine in the Unity Editor](Docs/RiverFork.png)
 
 ## Open the project
 
@@ -16,7 +16,7 @@ The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) us
 ## Play on Quest
 
 1. Enable developer mode on the Quest, connect it with a USB data cable and approve USB debugging in the headset.
-2. Choose **Build And Run** in the Meta Quest profile. For a local APK without a connected device use **Taiko Rush → Build Phase 1 APK**. The output is `Builds/TaikoRush-Phase1.apk`.
+2. Choose **Taiko Rush → Build River APK** to create `Builds/TaikoRush-River.apk`. Install it with `adb install -r Builds/TaikoRush-River.apk` or choose **Build And Run** in the active Meta Quest profile.
 3. Look ahead and hold both controllers still near waist height. Once the drums appear, try them and adjust the layout. Each stick follows its controller without a trigger or grip button.
 
 | Activity | Control | Action |
@@ -24,8 +24,21 @@ The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) us
 | Adjust the kit | Left thumbstick | Up/down changes height. Left/right changes spacing. |
 | Adjust the kit | Right thumbstick | Up/down changes distance. Left/right changes stick angle. |
 | Adjust the kit | Y or A | Y recaptures the pose and resets adjustments. A enters free practice. |
+| Free practice | Y or A | Y cycles between Petal Current, Fork Test and Straight Test. A starts the selected ride. |
 | Free practice | X or B | X starts the six-strike check. B returns to adjustment. |
 | Guided check | B | Cancel and return to free practice. |
+| Ride | Either stick | Hit as the jade ring lands on the drum. A gold rim marks the beat. B leaves the ride. |
+| Finish | A, X or B | A replays with the same kit. X opens optional feedback. B returns to practice. |
+
+### Riding and scoring
+
+The song starts with two seconds to prepare. Watch the rings over the drumheads. A Perfect hit within 75 ms awards 100 points and 4 spirit. A Good hit within 160 ms awards 60 points and 2 spirit. Both extend the combo. A miss clears the combo and costs 8 spirit. Spirit stays between 0 and 100 and makes the bow ripples grow. The maximum is **12,000 points**. Practice and the reach check are unscored.
+
+The three fork beats land at 0:56, 0:57 and 0:58. The first clear side hit locks the route, even if you miss the last beat. Miss the opening side or hit both sides within 40 ms and you can choose again on the last beat. Both sides together score at most once. Without a clear selection the boat takes the garden and shows **Garden (auto)**. The boat travels at 2 m/s and never steers the headset.
+
+**Fork Test** and **Straight Test** play the same 32 seconds and 30 notes. The side pattern starts eight seconds in. Straight Test keeps the same drumming challenge on a single channel. See the [playtest guide and replay results](Docs/RiverPlaytest.md) for the comparison and feedback records.
+
+### Calibration and practice
 
 The drum row stays fixed to the deck. Spacing leaves at least 5 mm between shells at every drum size. Free practice adds 18 mm of tolerance at the rim. The guide names the hand to use and highlights the active drum. Its gold outer edge matches the precise hit radius. Finish all six prompts to resume free practice. Adjustments last for this session.
 
@@ -34,6 +47,8 @@ If **CHECK TRACKING** appears, the guide pauses and hides the ring. Bring the he
 ## Architecture and verification
 
 Zenject's [ProjectContext](Assets/Resources/ProjectContext.prefab) creates a single [state machine](Assets/Scripts/Core/GlobalStateMachine.cs). Only `Bootstrapper.Start()` starts it. Boot waits for both the scene load and the scene's registration. Calibration and practice share the [same session](Assets/Scripts/SakuraRiver/PracticeSession.cs), so recalibrating never duplicates hit listeners.
+
+Each ride gets a fresh [score and route](Assets/Scripts/Gameplay/RiverRide.cs). Unity schedules the [recording](Assets/Audio/TaikoRush/PetalCurrent.wav) on its DSP clock. The session converts each interpolated crossing to song time. The [course](Assets/Scripts/Gameplay/RiverPath.cs) uses mirrored circular arcs. The scenery moves around the stationary tracking space so the player can look around independently.
 
 The [detector](Assets/Scripts/Gameplay/StrikeDetector.cs) checks a segment between consecutive stick tips and interpolates the crossing time. Each hand must lift 35 mm above the plane before another strike. Tracking loss, recentering or moving the layout invalidates old samples. Tune these values in [Practice.asset](Assets/Settings/TaikoRush/Practice.asset). Enable **Single Drum** there for the initial right-hand checkpoint.
 
