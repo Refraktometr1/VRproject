@@ -5,6 +5,8 @@ namespace TaikoRush
 {
     public readonly struct DrumLayout
     {
+        public const float ModelRadius = .145f;
+        public float Scale => Radius / ModelRadius;
         public readonly Vector3 Center;
         public readonly Quaternion Facing;
         public readonly float Spacing;

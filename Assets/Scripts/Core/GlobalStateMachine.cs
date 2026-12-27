@@ -15,6 +15,7 @@ namespace TaikoRush
         readonly IPracticeSessionRegistry registry;
         readonly BootState boot;
         public IGameState Current { get; private set; }
+        public string LoadError => Current == boot ? boot.Error : null;
         bool started;
 
         [Inject]
@@ -49,6 +50,11 @@ namespace TaikoRush
             if (registry.Current == null && Current != boot) Dispose();
         }
 
+        public void RetryLoad()
+        {
+            if (LoadError != null) boot.Retry();
+        }
+
         void Transition(IGameState target)
         {
             if (Current == target) return;
@@ -74,6 +80,8 @@ namespace TaikoRush
         internal CalibrationState Next;
         Action<IGameState> transition;
         bool loaded;
+        int attempt;
+        public string Error { get; private set; }
 
         public BootState(ISceneLoader loader, IPracticeSessionRegistry registry)
         {
@@ -85,7 +93,30 @@ namespace TaikoRush
         {
             transition = change;
             registry.Changed += CheckReady;
-            loader.Load(() => { loaded = true; CheckReady(); }, OnFailure);
+            BeginLoad();
+        }
+
+        internal void Retry()
+        {
+            if (transition != null && Error != null) BeginLoad();
+        }
+
+        void BeginLoad()
+        {
+            Error = null;
+            loaded = false;
+            int current = ++attempt;
+            loader.Load(() =>
+            {
+                if (current != attempt || Error != null) return;
+                loaded = true;
+                CheckReady();
+            }, error =>
+            {
+                if (current != attempt || Error != null || loaded) return;
+                Error = error ?? "Could not load Sakura River.";
+                Debug.LogError("[Taiko] " + Error);
+            });
         }
 
         void CheckReady()
@@ -93,15 +124,9 @@ namespace TaikoRush
             if (loaded && registry.Current != null) transition?.Invoke(Next);
         }
 
-        void OnFailure(string error)
-        {
-            if (transition == null) return;
-            Debug.LogError("[Taiko] " + error);
-            Exit();
-        }
-
         public void Exit()
         {
+            ++attempt;
             registry.Changed -= CheckReady;
             transition = null;
         }

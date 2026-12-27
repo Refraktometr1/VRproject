@@ -47,6 +47,13 @@ namespace TaikoRush
         public bool Step(double time, Grip left, Grip right, float angle, float length)
         {
             if (!Placed || Mode == Mode.Waiting) return false;
+            // A guided stroke must start and finish with both controllers tracked.
+            // Discard the other hand's history too, so recovery cannot bridge a gap.
+            if (Mode == Mode.Guided && (!left.Valid || !right.Valid))
+            {
+                Invalidate();
+                return false;
+            }
             var a = Sample(Hand.Left, left, time, angle, length);
             var b = Sample(Hand.Right, right, time, angle, length);
             if (b.HasValue && a.HasValue && b.Value.Time < a.Value.Time) (a, b) = (b, a);

@@ -6,16 +6,18 @@ namespace TaikoRush
     {
         readonly float stableSeconds;
         readonly float movement;
+        readonly float modelWidth;
         readonly bool single;
         double since = -1;
         Vector3 headStart, leftStart, rightStart, handSum, headSum, forwardSum;
         Quaternion headRotation;
         int samples;
 
-        public CalibrationService(float stableSeconds, float movement, bool single = false)
+        public CalibrationService(float stableSeconds, float movement, float modelWidth, bool single = false)
         {
             this.stableSeconds = stableSeconds;
             this.movement = movement;
+            this.modelWidth = modelWidth;
             this.single = single;
         }
 
@@ -56,17 +58,20 @@ namespace TaikoRush
             float depth = Mathf.Clamp(Vector3.Dot(hands - origin, facing * Vector3.forward) + .23f, .38f, .72f);
             Vector3 center = origin + facing * Vector3.forward * depth;
             center.y = Mathf.Clamp(hands.y - .13f, .43f, Mathf.Max(.48f, origin.y - .25f));
-            layout = new DrumLayout(center, facing, .365f, radius);
+            layout = new DrumLayout(center, facing, Mathf.Max(.365f, MinimumSpacing(radius)), radius);
             Reset();
             return true;
         }
 
-        public static DrumLayout Adjust(in DrumLayout row, Vector3 offset)
+        // Allow 5 mm of clearance between the widest points of the scaled shells.
+        public float MinimumSpacing(float radius) => modelWidth * (radius / DrumLayout.ModelRadius) + .005f;
+
+        public DrumLayout Adjust(in DrumLayout row, Vector3 offset)
         {
             var center = row.Center + row.Facing * new Vector3(0, offset.y, offset.z);
             center.y = Mathf.Max(.34f, center.y);
             return new DrumLayout(center, row.Facing,
-                Mathf.Max(row.Radius * 2 + .025f, row.Spacing + offset.x), row.Radius);
+                Mathf.Max(MinimumSpacing(row.Radius), row.Spacing + offset.x), row.Radius);
         }
     }
 }

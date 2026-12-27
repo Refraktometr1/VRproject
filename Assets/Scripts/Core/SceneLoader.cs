@@ -15,30 +15,56 @@ namespace TaikoRush
 
         public void Load(Action ready, Action<string> failed)
         {
-#if UNITY_EDITOR
-            // Editor Play can run with the reference scene list still active.
-            var operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/" + River + ".unity", new LoadSceneParameters(LoadSceneMode.Additive));
-#else
-            if (!Application.CanStreamedLevelBeLoaded(River))
+            // A previous attempt may have loaded the scene but failed to activate it.
+            if (SceneManager.GetSceneByName(River).isLoaded)
             {
-                failed("Include SakuraRiver in the Meta Quest build profile.");
+                Activate(ready, failed);
                 return;
             }
-
-            var operation = SceneManager.LoadSceneAsync(River, LoadSceneMode.Additive);
+            AsyncOperation operation;
+            try
+            {
+#if UNITY_EDITOR
+                // Editor Play can run with the reference scene list still active.
+                operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/Scenes/" + River + ".unity", new LoadSceneParameters(LoadSceneMode.Additive));
+#else
+                if (!Application.CanStreamedLevelBeLoaded(River))
+                {
+                    failed("Include SakuraRiver in the Meta Quest build profile.");
+                    return;
+                }
+                operation = SceneManager.LoadSceneAsync(River, LoadSceneMode.Additive);
 #endif
+            }
+            catch (Exception error)
+            {
+                failed(error.Message);
+                return;
+            }
             if (operation == null)
             {
                 failed("Could not load SakuraRiver.");
                 return;
             }
-            operation.completed += _ =>
+            operation.completed += _ => Activate(ready, failed);
+        }
+
+        static void Activate(Action ready, Action<string> failed)
+        {
+            bool active;
+            try
             {
                 var scene = SceneManager.GetSceneByName(River);
-                if (scene.isLoaded && SceneManager.SetActiveScene(scene)) ready();
-                else failed("Could not activate SakuraRiver.");
-            };
+                active = scene.isLoaded && SceneManager.SetActiveScene(scene);
+            }
+            catch (Exception error)
+            {
+                failed(error.Message);
+                return;
+            }
+            if (active) ready();
+            else failed("Could not activate SakuraRiver.");
         }
     }
 

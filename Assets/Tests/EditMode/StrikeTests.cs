@@ -123,7 +123,7 @@ namespace TaikoRush.Tests
         [Test]
         public void E7_RequireStableTrackingAndClampSpacing()
         {
-            var calibration = new CalibrationService(.4f, .04f);
+            var calibration = new CalibrationService(.4f, .04f, .34536f);
             Grip head = new Grip(up * 1.65f, Quaternion.Euler(0, 90, 0));
             Grip hand = new Grip(new Vector3(.31f, 1.17f, 0), Quaternion.identity);
             Assert.IsFalse(calibration.Capture(head, default, hand, 0, .145f, out _));
@@ -133,8 +133,8 @@ namespace TaikoRush.Tests
             Assert.IsTrue(calibration.Capture(head, moved, hand, 1.5, .145f, out var layout));
             Assert.AreEqual(.58f, layout.Center.x, .001);
             Assert.AreEqual(1.04f, layout.Center.y, .001);
-            var adjusted = CalibrationService.Adjust(layout, new Vector3(-1, .1f, .12f));
-            Assert.Greater(adjusted.Spacing, .29f);
+            var adjusted = calibration.Adjust(layout, new Vector3(-1, .1f, .12f));
+            Assert.AreEqual(.35036f, adjusted.Spacing, .00001f);
             Assert.AreEqual(.70f, adjusted.Center.x, .001);
             Assert.AreEqual(1.14f, adjusted.Center.y, .001);
             calibration.Reset();
@@ -159,6 +159,41 @@ namespace TaikoRush.Tests
             Assert.IsTrue(check.Complete);
             check.Reset();
             Assert.AreEqual(0, check.Progress);
+        }
+
+        [TestCase(.10f)]
+        [TestCase(.145f)]
+        [TestCase(.18f)]
+        public void E9_ScaledDrumShellClearsItsNeighborAndTargetMatchesHitRadius(float radius)
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TaikoRush/Drum.prefab");
+            float width = prefab.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
+            var target = prefab.transform.Find("Reach target");
+            var mesh = target.GetComponent<MeshFilter>().sharedMesh;
+            var calibration = new CalibrationService(0, .04f, width);
+            var head = new Grip(up * 1.6f, Quaternion.identity);
+            var hand = new Grip(up + .3f * forward, Quaternion.identity);
+            calibration.Capture(head, hand, hand, 0, radius, out _);
+            Assert.IsTrue(calibration.Capture(head, hand, hand, .01, radius, out var captured));
+            var tight = calibration.Adjust(captured, left);
+            Assert.GreaterOrEqual(captured.Spacing, tight.Spacing);
+            Assert.AreEqual(width * tight.Scale + .005f, tight.Spacing, .00001f);
+
+            float edge = 0;
+            foreach (var vertex in mesh.vertices)
+            {
+                var point = target.localPosition + target.localRotation * Scale(vertex, target.localScale);
+                edge = Mathf.Max(edge, new Vector2(point.x, point.z).magnitude * tight.Scale);
+            }
+            Assert.AreEqual(radius, edge, .000001f);
+            DrumHit? Swing(float x)
+            {
+                var point = tight.Center + right * x;
+                detector.SampleTip(Hand.Left, point + up * .1f, time += .01, tight, 0);
+                return detector.SampleTip(Hand.Left, point - up * .1f, time += .01, tight, 0);
+            }
+            Assert.AreEqual(Drum.Center, Swing(edge).Value.Drum);
+            Assert.IsNull(Swing(edge + .001f));
         }
     }
 }

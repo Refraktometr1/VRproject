@@ -14,14 +14,28 @@ namespace TaikoRush
         public TextMesh heading;
         public TextMesh detail;
 
-        readonly float[] flashes = new float[3];
+        const int RingsPerDrum = 4;
+        readonly int[] nextRing = new int[3];
+        Transform[] rings;
+        float[] flashes;
         readonly Transform[] stands = new Transform[3];
         bool single;
-        const float ModelRadius = .145f;
+        public float ModelWidth => drums[(int)Drum.Center].GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
 
         public void Setup(PracticeSettings settings)
         {
             single = settings.singleDrum;
+            if (rings == null)
+            {
+                // The prefab supplies the first ring. Allocate the rest before any strikes.
+                rings = new Transform[impacts.Length * RingsPerDrum];
+                flashes = new float[rings.Length];
+                for (int i = 0; i < rings.Length; i++)
+                {
+                    var source = impacts[i % impacts.Length];
+                    rings[i] = i < impacts.Length ? source : Instantiate(source, source.parent);
+                }
+            }
             for (int i = 0; i < drums.Length; i++) stands[i] = drums[i].Find("Drum stand");
             sign.localScale = Vector3.one * 1.22f;
             foreach (var stick in sticks)
@@ -36,7 +50,7 @@ namespace TaikoRush
         {
             row.gameObject.SetActive(false);
             foreach (var target in targets) target.gameObject.SetActive(false);
-            foreach (var impact in impacts) impact.gameObject.SetActive(false);
+            foreach (var ring in rings) ring.gameObject.SetActive(false);
         }
 
         public void Place(DrumLayout layout)
@@ -47,7 +61,7 @@ namespace TaikoRush
             {
                 drums[i].gameObject.SetActive(!single || i == (int)Drum.Center);
                 drums[i].localPosition = Vector3.right * ((i - 1) * layout.Spacing);
-                float scale = layout.Radius / ModelRadius;
+                float scale = layout.Scale;
                 drums[i].localScale = Vector3.one * scale;
                 // Stretch the post down to the deck while keeping its top under the shell.
                 const float top = .292f, post = .318f;
@@ -83,7 +97,7 @@ namespace TaikoRush
             bool guided = kit.Mode == Mode.Guided;
             for (int i = 0; i < targets.Length; i++)
             {
-                bool selected = guided && (int)kit.Guide.ExpectedDrum == i;
+                bool selected = ready && guided && (int)kit.Guide.ExpectedDrum == i;
                 if (targets[i].gameObject.activeSelf != selected) targets[i].gameObject.SetActive(selected);
             }
 
@@ -126,19 +140,22 @@ namespace TaikoRush
             int i = (int)hit.Drum;
             var sound = sounds[i];
             sound.PlayOneShot(sound.clip, strength);
-            var impact = impacts[i];
+            int slot = i + nextRing[i] * impacts.Length;
+            nextRing[i] = (nextRing[i] + 1) % RingsPerDrum;
+            var impact = rings[slot];
             Vector3 relative = drums[i].InverseTransformPoint(hit.Point);
-            impact.localPosition = Vector3.ClampMagnitude(relative, ModelRadius) + .006f * Vector3.up;
+            impact.localPosition = Vector3.ClampMagnitude(relative, DrumLayout.ModelRadius) + .006f * Vector3.up;
             impact.localScale = Vector3.one * .35f;
             impact.gameObject.SetActive(true);
-            flashes[i] = Time.unscaledTime;
+            flashes[slot] = Time.unscaledTime;
         }
 
         void Update()
         {
-            for (int i = 0; i < impacts.Length; i++)
+            if (rings == null) return;
+            for (int i = 0; i < rings.Length; i++)
             {
-                var ring = impacts[i];
+                var ring = rings[i];
                 if (!ring.gameObject.activeSelf) continue;
                 float t = (Time.unscaledTime - flashes[i]) / .16f;
                 if (t >= 1) ring.gameObject.SetActive(false);

@@ -19,7 +19,7 @@ namespace TaikoRush
             Container.Bind<PracticeKit>().FromInstance(
                 new PracticeKit(settings.releaseHeight, settings.practiceMargin, settings.singleDrum));
             Container.Bind<CalibrationService>().FromInstance(
-                new CalibrationService(settings.stableSeconds, settings.stableMovement, settings.singleDrum));
+                new CalibrationService(settings.stableSeconds, settings.stableMovement, view.ModelWidth, settings.singleDrum));
             Container.BindInterfacesTo<PracticeSession>().AsSingle();
         }
     }

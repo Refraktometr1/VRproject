@@ -11,7 +11,18 @@ namespace TaikoRush
         Grip Read(Hand hand);
     }
 
-    public sealed class TouchInput : IStickPoseSource, IDisposable
+    public interface IPracticeControls
+    {
+        Vector2 LeftAdjustment { get; }
+        Vector2 RightAdjustment { get; }
+        bool Confirm { get; }
+        bool Back { get; }
+        bool Check { get; }
+        bool Reset { get; }
+        void Pulse(Hand hand, float strength, float seconds);
+    }
+
+    public sealed class TouchInput : IStickPoseSource, IPracticeControls, IDisposable
     {
         sealed class TrackedGrip
         {

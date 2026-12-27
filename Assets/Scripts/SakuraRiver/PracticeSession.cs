@@ -11,7 +11,7 @@ namespace TaikoRush
         readonly IPracticeSessionRegistry registry;
         readonly PracticeKit kit;
         readonly PracticeSettings settings;
-        readonly TouchInput controls;
+        readonly IPracticeControls controls;
         readonly IStickPoseSource poses;
         readonly CalibrationService calibration;
         readonly RiverView view;
@@ -24,7 +24,7 @@ namespace TaikoRush
         public event Action<Command> Requested;
 
         public PracticeSession(IPracticeSessionRegistry registry, PracticeKit kit, PracticeSettings settings,
-            TouchInput controls, IStickPoseSource poses, CalibrationService calibration, RiverView view)
+            IPracticeControls controls, IStickPoseSource poses, CalibrationService calibration, RiverView view)
         {
             this.registry = registry;
             this.kit = kit;
@@ -87,7 +87,7 @@ namespace TaikoRush
             {
                 Requested?.Invoke(kit.Mode == Mode.Guided ? Command.Cancel : Command.Recalibrate);
             }
-            else if (kit.Mode == Mode.Free && controls.Check && !settings.singleDrum)
+            else if (kit.Mode == Mode.Free && ready && controls.Check && !settings.singleDrum)
                 Requested?.Invoke(Command.StartCheck);
 
             view.Stick(Hand.Left, settings.singleDrum ? default : left, angle);
@@ -107,11 +107,12 @@ namespace TaikoRush
             Vector2 b = controls.RightAdjustment;
             if (a.sqrMagnitude + b.sqrMagnitude < .01f) return;
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
-            offset.x = Mathf.Clamp(offset.x + a.x * .11f * dt, -.085f, .13f);
+            float minOffset = calibration.MinimumSpacing(baseline.Radius) - baseline.Spacing;
+            offset.x = Mathf.Clamp(offset.x + a.x * .11f * dt, Mathf.Max(-.085f, minOffset), .13f);
             offset.y = Mathf.Clamp(offset.y + a.y * .24f * dt, -.35f, .35f);
             offset.z = Mathf.Clamp(offset.z + b.y * .24f * dt, -.23f, .25f);
             angle = Mathf.Clamp(angle + b.x * 42 * dt, -65, 65);
-            kit.SetLayout(CalibrationService.Adjust(baseline, offset));
+            kit.SetLayout(calibration.Adjust(baseline, offset));
             view.Place(kit.Layout);
         }
 
