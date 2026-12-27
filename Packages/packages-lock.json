@@ -30,6 +30,15 @@
         "com.unity.modules.uielements": "1.0.0"
       }
     },
+    "com.unity.test-framework": {
+      "version": "1.9.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.ext.nunit": "2.1.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
     "com.unity.xr.core-utils": {
       "version": "6.0.0",
       "depth": 0,

@@ -1,0 +1,24 @@
+{
+    "name": "TaikoRush.EditModeTests",
+    "rootNamespace": "TaikoRush.Tests",
+    "references": [
+        "TaikoRush.Gameplay",
+        "TaikoRush.Runtime",
+        "Zenject",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Zenject-usage.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

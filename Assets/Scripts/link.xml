@@ -1,0 +1,4 @@
+<linker>
+    <!-- State factories and constructors are resolved by Zenject through reflection. -->
+    <assembly fullname="TaikoRush.Runtime" preserve="all"/>
+</linker>

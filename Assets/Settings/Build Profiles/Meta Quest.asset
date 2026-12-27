@@ -108,8 +108,14 @@ MonoBehaviour:
   m_PlatformBuildProfile:
     rid: 1238962191338307584
   m_SelectedPlatformGuid: 
-  m_OverrideGlobalSceneList: 0
-  m_Scenes: []
+  m_OverrideGlobalSceneList: 1
+  m_Scenes:
+  - m_enabled: 1
+    m_path: Assets/Scenes/Bootstrap.unity
+    m_guid: 3ecedc74ebe5c0e478e9883742c97462
+  - m_enabled: 1
+    m_path: Assets/Scenes/SakuraRiver.unity
+    m_guid: cfbe56ce3f66fda42b2184260dde0c79
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:
