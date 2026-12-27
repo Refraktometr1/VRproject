@@ -1,19 +1,38 @@
-# VRproject
+# TAIKO RUSH — Sakura River
 
-This is a standalone Meta Quest project for **Unity 6000.7.0f1**. The starting scene uses a head-tracked camera, a directional light and a one-meter floor grid. The grid and mountain horizon give you fixed points to look at as you turn or lean. No controllers are required.
+Phase 1 is a stationary three-drum practice deck for standalone Meta Quest. Use two Touch controllers to play either stick on any drum. A swing produces a drum sound, a visible impact and a pulse in the striking hand. Practice and the optional reach check have no scoring, energy changes or timed misses.
+
+![Sakura River guided reach check, rendered in the Unity Editor with sample poses](Docs/SakuraRiver.png)
 
 ## Open the project
 
 1. Install Unity 6000.7.0f1 with Android Build Support, the Android SDK and NDK tools, and OpenJDK.
 2. Open the repository root in Unity Hub and let Unity restore the packages.
-3. Open [Main.unity](Assets/Scenes/Main.unity). In **File → Build Profiles**, select **Meta Quest** and choose **Switch Profile** if needed.
+3. In **File → Build Profiles**, select **Meta Quest** and choose **Switch Profile** if needed.
+4. Open [Bootstrap.unity](Assets/Scenes/Bootstrap.unity) for Play Mode. This is the single game entry point. It loads [SakuraRiver.unity](Assets/Scenes/SakuraRiver.unity) additively. The Editor can run the automated replays without controllers. Interactive calibration needs tracked hardware.
 
-The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) uses OpenXR, Vulkan, IL2CPP and ARM64. The Android application ID is `com.refraktometr1.vrproject`.
+The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) uses OpenXR, Vulkan, IL2CPP and ARM64. Its scene list starts with Bootstrap. The Android application ID remains `com.refraktometr1.vrproject`, so installing this build updates the existing app with that ID. [Main.unity](Assets/Scenes/Main.unity) remains the original floor-tracking reference in the global scene list.
 
-## Test on a headset
+## Play on Quest
 
 1. Enable developer mode on the Quest, connect it with a USB data cable and approve USB debugging in the headset.
-2. In the Meta Quest build profile, select the Quest as the run device. Choose **Build And Run** and save the APK as `Builds/VRproject.apk`. Use **Build** to create the APK without a device.
-3. Look down, turn your head and lean slightly. The view should follow your head while the floor and horizon stay fixed. Floor tracking uses the headset's calibrated floor height.
+2. Choose **Build And Run** in the Meta Quest profile. For a local APK without a connected device use **Taiko Rush → Build Phase 1 APK**. The output is `Builds/TaikoRush-Phase1.apk`.
+3. Look ahead and hold both controllers still near waist height. Once the drums appear, try them and adjust the layout. Each stick follows its controller without a trigger or grip button.
 
-The scene has no artificial movement, controller actions or gameplay yet. Local builds, caches and signing keys are excluded from Git.
+| Activity | Control | Action |
+| --- | --- | --- |
+| Adjust the kit | Left thumbstick | Up/down changes height. Left/right changes spacing. |
+| Adjust the kit | Right thumbstick | Up/down changes distance. Left/right changes stick angle. |
+| Adjust the kit | Y or A | Y recaptures the pose and resets adjustments. A enters free practice. |
+| Free practice | X or B | X starts the six-strike check. B returns to adjustment. |
+| Guided check | B | Cancel and return to free practice. |
+
+The drum row stays fixed to the deck. Free practice adds 18 mm of tolerance at the rim. Calibration and the reach check use the visible drumhead. The guide highlights one drum and names the hand to use. A correct hit advances the prompt. Finish all six to resume free practice. Adjustments last for this session.
+
+## Architecture and verification
+
+Zenject's [ProjectContext](Assets/Resources/ProjectContext.prefab) creates a single [state machine](Assets/Scripts/Core/GlobalStateMachine.cs). Only `Bootstrapper.Start()` starts it. Boot waits for both the scene load and the scene's registration. Calibration and practice share the [same session](Assets/Scripts/SakuraRiver/PracticeSession.cs), so recalibrating never duplicates hit listeners.
+
+The [detector](Assets/Scripts/Gameplay/StrikeDetector.cs) checks a segment between consecutive stick tips and interpolates the crossing time. Each hand must lift 35 mm above the plane before another strike. Tracking loss, recentering or moving the layout invalidates old samples. Tune these values in [Practice.asset](Assets/Settings/TaikoRush/Practice.asset). Enable **Single Drum** there for the initial right-hand checkpoint.
+
+Run the Edit Mode and Play Mode suites in Unity Test Runner, then follow the [Quest checklist](Docs/QuestChecks.md). The project includes the [MIT-licensed Zenject runtime and Editor tools](Assets/Plugins/Zenject/LICENSE.txt) from Extenject 9.2.0. Builds, caches and signing keys stay local.

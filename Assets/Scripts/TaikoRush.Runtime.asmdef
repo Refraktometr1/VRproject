@@ -1,0 +1,5 @@
+{
+    "name": "TaikoRush.Runtime",
+    "rootNamespace": "TaikoRush",
+    "references": ["Zenject", "TaikoRush.Gameplay", "Unity.InputSystem", "Unity.XR.OpenXR", "Unity.XR.CoreUtils"]
+}

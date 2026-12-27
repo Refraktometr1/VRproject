@@ -1,0 +1,414 @@
+{
+  "name": "TaikoRush",
+  "maps": [
+    {
+      "name": "Practice",
+      "id": "ba9f4730-fb7f-40e7-8782-96cecf7347d7",
+      "actions": [
+        {
+          "name": "HeadTracked",
+          "type": "Value",
+          "id": "792f257c-4cbd-445d-8d7d-2de2ed4b61c3",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "HeadFlags",
+          "type": "Value",
+          "id": "9838bd8e-0e85-4dae-a2fc-bb1544edd21f",
+          "expectedControlType": "Integer",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "HeadPosition",
+          "type": "Value",
+          "id": "62ed892e-e017-42d5-89b1-d4a47d3d133c",
+          "expectedControlType": "Vector3",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "HeadRotation",
+          "type": "Value",
+          "id": "8b03001d-2877-4ad0-9159-02c607cf6407",
+          "expectedControlType": "Quaternion",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftTracked",
+          "type": "Value",
+          "id": "19115b45-6fa5-42f1-a36d-4b53ffdfe7af",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftFlags",
+          "type": "Value",
+          "id": "0f0b8cb5-01f9-4315-a233-e2a79a1cbe38",
+          "expectedControlType": "Integer",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftPosition",
+          "type": "Value",
+          "id": "7dc8e947-4842-4ed1-a0fb-9c2ae4e96be1",
+          "expectedControlType": "Vector3",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftRotation",
+          "type": "Value",
+          "id": "2f35574e-aa23-40ec-b78f-e8cb1e1d8548",
+          "expectedControlType": "Quaternion",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftAdjust",
+          "type": "Value",
+          "id": "0be7871b-1832-498a-b998-81c75fd0ae53",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LeftCheck",
+          "type": "Button",
+          "id": "4bd80c5b-641d-4762-83d7-efb4cf579077",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "LeftReset",
+          "type": "Button",
+          "id": "bf06af3c-ba44-4b23-876b-0d96f5b44918",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "LeftPulse",
+          "type": "PassThrough",
+          "id": "282307a0-90b8-4126-9adb-868f53f1cccb",
+          "expectedControlType": "Haptic",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightTracked",
+          "type": "Value",
+          "id": "8427d462-2b10-4cf5-a659-9f2a00c1a177",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightFlags",
+          "type": "Value",
+          "id": "7e26bc8f-2612-4189-a50c-3fc6448a6238",
+          "expectedControlType": "Integer",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightPosition",
+          "type": "Value",
+          "id": "9645640d-41e6-4e02-874d-f49d3a34c674",
+          "expectedControlType": "Vector3",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightRotation",
+          "type": "Value",
+          "id": "cf910af1-fbc5-44c1-8c4c-d8a177d08b51",
+          "expectedControlType": "Quaternion",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightAdjust",
+          "type": "Value",
+          "id": "e857a424-c667-4ea9-aca0-411147121bcb",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightConfirm",
+          "type": "Button",
+          "id": "9f2500a8-f756-41b4-ad2f-82eb6a669008",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "RightBack",
+          "type": "Button",
+          "id": "b3b795b9-72e6-41ad-8073-6e4907be823b",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "RightPulse",
+          "type": "PassThrough",
+          "id": "70b6e62f-ead7-4c37-bb12-e5532d0d8f50",
+          "expectedControlType": "Haptic",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        }
+      ],
+      "bindings": [
+        {
+          "name": "",
+          "id": "8ff205e8-5d46-4b8a-94d5-1ce3fd3a1a8d",
+          "path": "<XRHMD>/isTracked",
+          "action": "HeadTracked",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "50ae75f0-8f68-4d34-b8f7-954bf680a4bf",
+          "path": "<XRHMD>/trackingState",
+          "action": "HeadFlags",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ebea1347-a5e4-4865-8261-0ec6d47637e0",
+          "path": "<XRHMD>/centerEyePosition",
+          "action": "HeadPosition",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "9f774e71-87a5-4d31-9845-8acc9c87436f",
+          "path": "<XRHMD>/centerEyeRotation",
+          "action": "HeadRotation",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "3baa2dde-dd37-4818-a014-b23ef21ef3a2",
+          "path": "<XRController>{LeftHand}/isTracked",
+          "action": "LeftTracked",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "3961531c-ae7d-42aa-aa81-4d8489336dad",
+          "path": "<XRController>{LeftHand}/trackingState",
+          "action": "LeftFlags",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "2fc68e5b-4b49-410d-8298-bc24105c2459",
+          "path": "<XRController>{LeftHand}/devicePosition",
+          "action": "LeftPosition",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fc2a131e-2b79-4ce3-b669-b759ab1a505f",
+          "path": "<XRController>{LeftHand}/deviceRotation",
+          "action": "LeftRotation",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "c564e5ac-60ec-40af-8d6c-f51245b05705",
+          "path": "<XRController>{LeftHand}/thumbstick",
+          "action": "LeftAdjust",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "b269c95a-f0f8-46d6-b22d-326affe3b0cb",
+          "path": "<XRController>{LeftHand}/primaryButton",
+          "action": "LeftCheck",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "6ef906af-be1a-41a3-b990-3ca287ca69dd",
+          "path": "<XRController>{LeftHand}/secondaryButton",
+          "action": "LeftReset",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d6436dcc-3c77-4694-8345-d72b66cbc78b",
+          "path": "<XRController>{LeftHand}/haptic",
+          "action": "LeftPulse",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "240835bb-2b61-4332-a0ec-3c7843807cd8",
+          "path": "<XRController>{RightHand}/isTracked",
+          "action": "RightTracked",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fcf59132-cf08-4411-a4a6-56fb693717ac",
+          "path": "<XRController>{RightHand}/trackingState",
+          "action": "RightFlags",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ad1cd1e3-9b6f-424d-b74c-901a02e45ed7",
+          "path": "<XRController>{RightHand}/devicePosition",
+          "action": "RightPosition",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "3866e0db-4e96-4351-9d71-101a77f661bf",
+          "path": "<XRController>{RightHand}/deviceRotation",
+          "action": "RightRotation",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ed3d6a10-4c44-40ff-a0ab-fa9d0e7735a1",
+          "path": "<XRController>{RightHand}/thumbstick",
+          "action": "RightAdjust",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "aa7a8771-07a4-471b-9f5f-9b9a3b1c005f",
+          "path": "<XRController>{RightHand}/primaryButton",
+          "action": "RightConfirm",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "3a7dff86-cbb0-4a00-85a1-7753bc872d68",
+          "path": "<XRController>{RightHand}/secondaryButton",
+          "action": "RightBack",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "f7a63ce5-8aa1-43d1-8315-cc5e273adf89",
+          "path": "<XRController>{RightHand}/haptic",
+          "action": "RightPulse",
+          "groups": "",
+          "interactions": "",
+          "processors": "",
+          "isComposite": false,
+          "isPartOfComposite": false
+        }
+      ]
+    }
+  ],
+  "controlSchemes": []
+}
