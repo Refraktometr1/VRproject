@@ -111,9 +111,20 @@ namespace TaikoRush
             offset.x = Mathf.Clamp(offset.x + a.x * .11f * dt, Mathf.Max(-.085f, minOffset), .13f);
             offset.y = Mathf.Clamp(offset.y + a.y * .24f * dt, -.35f, .35f);
             offset.z = Mathf.Clamp(offset.z + b.y * .24f * dt, -.23f, .25f);
-            angle = Mathf.Clamp(angle + b.x * 42 * dt, -65, 65);
-            kit.SetLayout(calibration.Adjust(baseline, offset));
-            view.Place(kit.Layout);
+            float nextAngle = Mathf.Clamp(angle + b.x * 42 * dt, -65, 65);
+            var layout = calibration.Adjust(baseline, offset);
+            // Held input at a limit must preserve the in-flight stroke.
+            if (!layout.Center.Equals(kit.Layout.Center) || layout.Spacing != kit.Layout.Spacing)
+            {
+                kit.SetLayout(layout);
+                view.Place(layout);
+            }
+            else if (nextAngle != angle)
+            {
+                // Changing just the tip direction can cross a stationary drumhead.
+                kit.Invalidate();
+            }
+            angle = nextAngle;
         }
 
         void OnHit(DrumHit hit)

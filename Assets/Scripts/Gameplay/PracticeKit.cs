@@ -41,7 +41,8 @@ namespace TaikoRush
             if (mode == Mode) return;
             Mode = mode;
             Guide.Reset();
-            // Keep the release latch across mode transitions, even if the radius changes.
+            // A swing started in free practice cannot answer the first prompt.
+            if (mode == Mode.Guided) Invalidate();
         }
 
         public bool Step(double time, Grip left, Grip right, float angle, float length)

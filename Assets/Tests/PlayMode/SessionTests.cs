@@ -259,6 +259,30 @@ namespace TaikoRush.Tests
             Assert.AreEqual(0, kit.Guide.Progress);
         }
 
+        [Test]
+        public void StartingGuideMidSwingRequiresAFreshFirstStrike()
+        {
+            var kit = new PracticeKit(.035f, .018f);
+            kit.SetLayout(Layout);
+            kit.Switch(Mode.Free);
+            int hits = 0;
+            kit.Hit += _ => hits++;
+            var high = Pose(Layout.Head(Drum.Left).x, .1f);
+            var low = Pose(Layout.Head(Drum.Left).x, -.1f);
+            var idle = Pose(0, .1f);
+            kit.Step(.01, high, idle, 0, .32f);
+            // The X command changes mode before the crossing frame is sampled.
+            kit.Switch(Mode.Guided);
+            kit.Step(.02, low, idle, 0, .32f);
+            kit.Step(.03, low, idle, 0, .32f);
+            Assert.AreEqual(0, kit.Guide.Progress);
+            Assert.AreEqual(0, hits);
+            kit.Step(.04, high, idle, 0, .32f);
+            kit.Step(.05, low, idle, 0, .32f);
+            Assert.AreEqual(1, kit.Guide.Progress);
+            Assert.AreEqual(1, hits);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void P5_GuideRequiresBothHandsAndANewStrokeAfterRecovery(bool loseRight)

@@ -59,6 +59,70 @@ namespace TaikoRush.Tests
         }
 
         [UnityTest]
+        public IEnumerator HoldingMinimumSpacingStillAllowsCalibrationStrikes()
+        {
+            var root = new GameObject("Spacing limit test");
+            if (!Object.FindAnyObjectByType<AudioListener>()) root.AddComponent<AudioListener>();
+            var settings = ScriptableObject.CreateInstance<PracticeSettings>();
+            settings.stickAngle = 0;
+            var controls = new Controls();
+            var poses = new Poses();
+            var view = CreateView(root);
+            var center = view.sounds[(int)Drum.Center];
+            center.clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/TaikoRush/Center.wav");
+            center.mute = true;
+            var kit = new PracticeKit(settings.releaseHeight, settings.practiceMargin);
+            var calibration = new CalibrationService(0, .04f, view.ModelWidth);
+            using var session = new PracticeSession(new PracticeSessionRegistry(), kit, settings,
+                controls, poses, calibration, view);
+            try
+            {
+                session.Initialize();
+                session.SetMode(Mode.Calibration);
+                session.Tick();
+                session.Tick();
+                Assert.IsTrue(kit.Placed);
+                controls.LeftAdjustment = Vector2.left;
+                float minimum = calibration.MinimumSpacing(settings.radius);
+                double deadline = Time.unscaledTimeAsDouble + 2;
+                while (kit.Layout.Spacing > minimum && Time.unscaledTimeAsDouble < deadline)
+                {
+                    yield return null;
+                    session.Tick();
+                }
+                Assert.AreEqual(minimum, kit.Layout.Spacing, .000001f);
+
+                int hits = 0;
+                kit.Hit += _ => hits++;
+                Vector3 grip = kit.Layout.Center - Vector3.forward * settings.stickLength;
+                var high = new Grip(grip + Vector3.up * .1f, Quaternion.identity);
+                var low = new Grip(grip - Vector3.up * .1f, Quaternion.identity);
+                foreach (var pose in new[] { high, low, low, high, low })
+                {
+                    poses.Right = pose;
+                    yield return null;
+                    session.Tick();
+                }
+                Assert.AreEqual(2, hits);
+
+                // An actual angle change must still break a sweep, even at the spacing limit.
+                poses.Right = high;
+                yield return null;
+                session.Tick();
+                controls.RightAdjustment = Vector2.right;
+                poses.Right = low;
+                yield return null;
+                session.Tick();
+                Assert.AreEqual(2, hits);
+            }
+            finally
+            {
+                Object.Destroy(root);
+                Object.Destroy(settings);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AdjustResetConfirmAndToggleGuideWithoutDevices()
         {
             var root = new GameObject("Practice controls test");
