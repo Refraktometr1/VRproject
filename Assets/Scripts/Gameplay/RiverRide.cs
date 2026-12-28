@@ -66,12 +66,12 @@ namespace TaikoRush
         }
     }
 
-    // One instance per run. All times are seconds since scheduled audio start,
-    // including the interpolated controller crossings supplied before each Tick.
+    // Song seconds drive grades and progress. Controller timestamps drive the
+    // interval between hands. Submit crossings in time order before each Tick.
     public sealed class RiverRide
     {
         public const double PerfectWindow = .075, GoodWindow = .16;
-        const double Together = .04;
+        const double Together = .04, Epsilon = 1e-8;
         public readonly RideType Type;
         public readonly IReadOnlyList<Note> Notes;
         public int Offset => Type == RideType.Song ? 0 : PetalCurrent.ExcerptStart;
@@ -96,6 +96,7 @@ namespace TaikoRush
         public Drum? SelectedSide { get; private set; }
         Drum? pending;
         double pendingAt;
+        double lastLeft = double.NegativeInfinity, lastRight = double.NegativeInfinity;
 
         public RiverRide(RideType type)
         {
@@ -110,10 +111,12 @@ namespace TaikoRush
             return expected.HasValue ? drum == expected : drum != Drum.Center;
         }
 
-        public void Strike(Drum drum, double time)
+        public void Strike(Drum drum, double time) => Strike(drum, time, time);
+
+        public void Strike(Drum drum, double time, double inputTime)
         {
             if (time < 0 || Finished) return;
-            Advance(time);
+            Advance(time, inputTime);
             if (pending.HasValue)
             {
                 // Resolve a chord without depending on controller enumeration order.
@@ -123,35 +126,45 @@ namespace TaikoRush
             }
             if (Results >= Notes.Count || !Accepts(Results, drum)) return;
             Note note = Notes[Results];
+            bool choosing = !note.Drum.HasValue && !SelectedSide.HasValue;
+            if (choosing)
+            {
+                // An early hand can be part of a chord even if only the other
+                // hand lands inside the scoring window.
+                if (drum == Drum.Left) lastLeft = inputTime;
+                else lastRight = inputTime;
+            }
             double error = Math.Abs(time - note.Time);
-            if (error > GoodWindow + 1e-8) return;
-            if (!note.Drum.HasValue && !SelectedSide.HasValue)
+            if (error > GoodWindow + Epsilon) return;
+            if (choosing && Math.Abs(lastLeft - lastRight) > Together + Epsilon)
             {
                 pending = drum;
-                pendingAt = time;
+                pendingAt = inputTime;
             }
             LastDrum = drum;
-            Award(error <= PerfectWindow + 1e-8 ? Grade.Perfect : Grade.Good, time);
+            Award(error <= PerfectWindow + Epsilon ? Grade.Perfect : Grade.Good, time);
         }
 
-        public void Tick(double time)
+        public void Tick(double time) => Tick(time, time);
+
+        public void Tick(double time, double inputTime)
         {
-            Advance(time);
+            Advance(time, inputTime);
             Elapsed = Math.Min(Duration, Math.Max(Elapsed, time));
         }
 
-        void Advance(double time)
+        void Advance(double time, double inputTime)
         {
-            if (pending.HasValue && time > pendingAt + Together)
+            if (pending.HasValue && inputTime > pendingAt + Together + Epsilon)
             {
                 SelectedSide = pending;
                 if (Fork) Course = pending == Drum.Left ? Route.Garden : Route.Shrine;
                 pending = null;
             }
-            while (Results < Notes.Count && time > Notes[Results].Time + GoodWindow + 1e-8)
+            while (Results < Notes.Count && time > Notes[Results].Time + GoodWindow + Epsilon)
                 Award(Grade.Miss, Notes[Results].Time + GoodWindow);
 
-            if (Course == Route.Undecided && time > ChoiceTime + 2 + GoodWindow + Together)
+            if (Course == Route.Undecided && !pending.HasValue && time > ChoiceTime + 2 + GoodWindow + Together)
             {
                 Course = Route.Garden;
                 Defaulted = true;

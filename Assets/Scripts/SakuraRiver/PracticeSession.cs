@@ -15,6 +15,7 @@ namespace TaikoRush
         readonly IStickPoseSource poses;
         readonly CalibrationService calibration;
         readonly RiverView view;
+        readonly Func<Playtest, bool> saveFeedback;
         readonly List<XRInputSubsystem> inputs = new List<XRInputSubsystem>();
         DrumLayout baseline;
         Vector3 offset;
@@ -30,7 +31,8 @@ namespace TaikoRush
         public event Action<Command> Requested;
 
         public PracticeSession(IPracticeSessionRegistry registry, PracticeKit kit, PracticeSettings settings,
-            IPracticeControls controls, IStickPoseSource poses, CalibrationService calibration, RiverView view)
+            IPracticeControls controls, IStickPoseSource poses, CalibrationService calibration, RiverView view,
+            [InjectOptional] Func<Playtest, bool> saveFeedback = null)
         {
             this.registry = registry;
             this.kit = kit;
@@ -39,6 +41,7 @@ namespace TaikoRush
             this.poses = poses;
             this.calibration = calibration;
             this.view = view;
+            this.saveFeedback = saveFeedback ?? (response => response.Save());
             angle = settings.stickAngle;
         }
 
@@ -122,7 +125,7 @@ namespace TaikoRush
             }
             if (kit.Mode == Mode.Ride)
             {
-                ride.Tick(songTime);
+                ride.Tick(songTime, now);
                 view.ShowRide(ride, ready);
                 if (ride.Finished)
                 {
@@ -146,17 +149,16 @@ namespace TaikoRush
         void FinishInput(bool ready)
         {
             if (!controls.Back && !controls.Check && !controls.Confirm && !controls.Reset) return;
-            bool failed = false;
             if (survey != null)
             {
                 if (controls.Back) survey = null;
-                else if (controls.Check || controls.Confirm || controls.Reset)
+                else
                 {
                     bool? answer = controls.Reset ? (bool?)null : controls.Check;
-                    if (survey.Answer(answer))
+                    bool shouldSave = survey.Complete ? controls.Check : survey.Answer(answer);
+                    if (shouldSave && saveFeedback(survey))
                     {
-                        feedbackSaved = survey.Save();
-                        failed = !feedbackSaved;
+                        feedbackSaved = true;
                         survey = null;
                     }
                 }
@@ -173,7 +175,7 @@ namespace TaikoRush
             }
             else if (controls.Check && !feedbackSaved) survey = new Playtest(ride);
             if (survey != null) view.ShowQuestion(survey);
-            else view.ShowFinish(ride, feedbackSaved ? "Saved" : failed ? "X   Retry save" : "X   Feedback");
+            else view.ShowFinish(ride, feedbackSaved ? "Saved" : "X   Feedback");
         }
 
         void Adjust()
@@ -204,8 +206,9 @@ namespace TaikoRush
 
         void OnHit(DrumHit hit)
         {
-            // Preserve the sub-frame plane crossing, expressed on the DSP clock.
-            if (kit.Mode == Mode.Ride) ride.Strike(hit.Drum, songTime - (lastTime - hit.Time));
+            // DSP time can advance in blocks between frames. Keep the original
+            // crossing time for comparing hands, even when scoring against audio.
+            if (kit.Mode == Mode.Ride) ride.Strike(hit.Drum, songTime - (lastTime - hit.Time), hit.Time);
             float strength = settings.strength.Evaluate(hit.Speed);
             view.Respond(hit, strength);
             controls.Pulse(hit.Hand, strength, settings.pulseSeconds);

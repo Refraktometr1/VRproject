@@ -59,12 +59,9 @@ namespace TaikoRush.Tests
             return view;
         }
 
-        [UnityTest]
-        public IEnumerator ReplayClearsTheCourseAndBeatEffectsButKeepsCalibration()
+        static RiverView CreateRideView(GameObject root)
         {
-            var root = new GameObject("Ride controls");
             if (!Object.FindAnyObjectByType<AudioListener>()) root.AddComponent<AudioListener>();
-            var settings = ScriptableObject.CreateInstance<PracticeSettings>();
             var view = CreateView(root);
             Transform Scenery(string name)
             {
@@ -82,6 +79,76 @@ namespace TaikoRush.Tests
             view.west = Scenery("West orchard");
             view.east = Scenery("East orchard");
             view.song = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/TaikoRush/PetalCurrent.wav");
+            return view;
+        }
+
+        [Test]
+        public void RetrySaveResubmitsTheCompletedSurveyUntilItSucceeds()
+        {
+            var root = new GameObject("Feedback controls");
+            var settings = ScriptableObject.CreateInstance<PracticeSettings>();
+            var view = CreateRideView(root);
+            var controls = new Controls();
+            var kit = new PracticeKit(settings.releaseHeight, settings.practiceMargin);
+            var attempts = new System.Collections.Generic.List<string>();
+            bool Save(Playtest response)
+            {
+                attempts.Add(JsonUtility.ToJson(response));
+                return attempts.Count == 3;
+            }
+            using var session = new PracticeSession(new PracticeSessionRegistry(), kit, settings,
+                controls, new Poses(), new CalibrationService(0, .04f, view.ModelWidth), view, Save);
+            void Press(bool? answer)
+            {
+                controls.Check = answer == true;
+                controls.Confirm = answer == false;
+                controls.Reset = !answer.HasValue;
+                session.Tick();
+                controls.Check = controls.Confirm = controls.Reset = false;
+            }
+            try
+            {
+                session.Initialize();
+                session.SetMode(Mode.Free);
+                Press(false); // A starts the ride.
+                session.CurrentRide.Tick(120);
+                session.Tick();
+                Press(true); // X opens feedback.
+                foreach (bool? answer in new bool?[] { false, true, null, true, false, true })
+                    Press(answer);
+                Assert.AreEqual(1, attempts.Count);
+                Assert.That(view.detail.text, Does.Contain("Retry save"));
+                Press(true);
+                Assert.AreEqual(2, attempts.Count);
+                Assert.That(view.detail.text, Does.Contain("Retry save"));
+                Press(false);
+                Press(null);
+                Assert.AreEqual(Mode.Finish, kit.Mode);
+                Assert.AreEqual(2, attempts.Count);
+                Press(true);
+                Assert.That(view.detail.text, Does.Contain("Saved"));
+                Press(true);
+                Assert.AreEqual(3, attempts.Count);
+                Assert.That(attempts, Is.All.EqualTo(attempts[0]));
+                var saved = JsonUtility.FromJson<Playtest>(attempts[2]);
+                Assert.AreEqual("Shrine", saved.intendedRoute);
+                Assert.AreEqual("Garden", saved.routeTaken);
+                Assert.AreEqual("Yes", saved.comfortable);
+                Assert.AreEqual(120, saved.miss);
+            }
+            finally
+            {
+                Object.Destroy(root);
+                Object.Destroy(settings);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayClearsTheCourseAndBeatEffectsButKeepsCalibration()
+        {
+            var root = new GameObject("Ride controls");
+            var settings = ScriptableObject.CreateInstance<PracticeSettings>();
+            var view = CreateRideView(root);
             var controls = new Controls();
             var kit = new PracticeKit(settings.releaseHeight, settings.practiceMargin);
             using var session = new PracticeSession(new PracticeSessionRegistry(), kit, settings,

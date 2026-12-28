@@ -20,8 +20,10 @@ namespace TaikoRush
             "Would you play again?", "Was the ride comfortable?"
         };
 
-        public string Question => Questions[step];
-        public string Options => (step == 0 ? "X   Garden     A   Shrine     Y   Neither" :
+        public bool Complete => step == Questions.Length;
+        public string Question => Complete ? "Could not save feedback" : Questions[step];
+        public string Options => Complete ? "X   Retry save     /     B   Discard" :
+            (step == 0 ? "X   Garden     A   Shrine     Y   Neither" :
             "X   Yes     A   No     Y   Unsure") + "\nSaved on device after last answer     /     B   Cancel";
 
         public Playtest(RiverRide ride)
@@ -40,6 +42,7 @@ namespace TaikoRush
 
         public bool Answer(bool? yes)
         {
+            if (Complete) return true;
             string answer = !yes.HasValue ? "Unsure" : yes.Value ? "Yes" : "No";
             switch (step++)
             {
@@ -53,11 +56,12 @@ namespace TaikoRush
                 case 4: wantedAnotherRun = answer; break;
                 case 5: comfortable = answer; break;
             }
-            return step == Questions.Length;
+            return Complete;
         }
 
         public bool Save()
         {
+            if (!Complete) return false;
             try
             {
                 string path = Path.Combine(Application.persistentDataPath, "river-playtests.jsonl");

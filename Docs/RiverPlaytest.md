@@ -13,7 +13,9 @@ Use the [standalone Quest build](../README.md#play-on-quest) with the same kit p
 
 Choose **Petal Current**. Ask the player to try the other destination on the next run. After each ride, offer **X** for feedback before replaying. The player reports the intended route, ability to follow the rings, clarity of the choice, enjoyment of drumming, interest in another run and comfort. Straight Test skips the two navigation questions.
 
-For intent, X means Garden, A means Shrine and Y means neither. For the other questions X means yes, A means no and Y means unsure. B discards an unfinished survey. The last answer saves one local JSON line with those responses, the actual route, automatic selection flag, score, best combo, spirit and grade counts. No names, controller paths or network uploads are used. Replay resets gameplay and retains completed feedback.
+For intent, X means Garden, A means Shrine and Y means neither. For the other questions X means yes, A means no and Y means unsure. B discards an unfinished survey. The last answer saves one local JSON line with those responses, the actual route, automatic selection flag, score, best combo, spirit and grade counts. No names, controller paths or network uploads are used. Replay resets gameplay and retains saved feedback.
+
+If saving fails, the answers stay in memory. Press **X** to retry the same response or **B** to discard it. Wait for **Saved** before closing the game.
 
 With a USB-authorized Quest, retrieve the completed records from the project root.
 
@@ -44,4 +46,6 @@ Both sides produced the results below. The short comparison plays the same 30 no
 
 The [chart](../Assets/Scripts/Gameplay/RiverRide.cs) uses a 120 BPM master recorded at 48 kHz. The main notes land once per second from 2 through 116. Extra hits fall at 15.5, 31.5, 63.5, 79.5 and 111.5 seconds. The last four seconds let the final drum decay. A waveform check of the stereo mix, averaged to mono, found the strongest 2 ms transient bin within 0–2 ms of each target in a ±30 ms window. Headset audio and controller latency still need a physical check.
 
-The [Edit Mode tests](../Assets/Tests/EditMode/RiverRideTests.cs) check equal speed, mirrored positions, grade boundaries, simultaneous sides, missed choices, a conflicting final stroke and an entirely missed song. A missed or ambiguous first side leaves the last side available. With neither side chosen, the boat goes to the garden without a route bonus. The [Play Mode test](../Assets/Tests/PlayMode/PracticeControlsTests.cs) uses simulated controls and advances song time to verify the summary, feedback cancellation, replay reset and short ride selection.
+The [Edit Mode tests](../Assets/Tests/EditMode/RiverRideTests.cs) check equal speed, mirrored positions, grade boundaries, missed choices, a conflicting final stroke and an entirely missed song. Opposite strikes within 40 ms of each other leave the choice open, even if one lands outside the scoring window. Only the in-window hit earns points. A missed or ambiguous first side leaves the last side available. With neither side chosen, the boat goes to the garden without a route bonus.
+
+The [Play Mode tests](../Assets/Tests/PlayMode/PracticeControlsTests.cs) use simulated controls to verify the summary, feedback cancellation, replay reset and short ride selection. They also simulate two failed saves and check that the third attempt submits the same answers and ride results.

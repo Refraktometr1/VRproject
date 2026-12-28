@@ -155,6 +155,68 @@ namespace TaikoRush.Tests
             Assert.False(ride.Defaulted);
         }
 
+        [TestCase(.04267, .03449, Route.Undecided)]
+        [TestCase(.04267, .04000, Route.Undecided)]
+        [TestCase(.03449, .04267, Route.Garden)]
+        public void ControllerIntervalDeterminesTheChordAcrossAudioUpdates(double audioGap, double inputGap, Route expected)
+        {
+            var ride = new RiverRide(RideType.ForkTest);
+            ride.Strike(Drum.Left, 8, 100);
+            ride.Tick(8 + audioGap, 100.03);
+            Assert.AreEqual(Route.Undecided, ride.Course);
+            ride.Strike(Drum.Right, 8 + audioGap, 100 + inputGap);
+            ride.Tick(8.3, 100.3);
+            Assert.AreEqual(expected, ride.Course);
+            Assert.AreEqual(1, ride.Perfects);
+            Assert.AreEqual(100, ride.Score);
+        }
+
+        [TestCase(7.83, 7.85)]
+        [TestCase(7.81, 7.85)]
+        [TestCase(8.15, 8.17)]
+        public void ChordAcrossEitherEdgeScoresOnceAndLeavesTheChoiceOpen(double first, double second)
+        {
+            foreach (Drum side in new[] { Drum.Left, Drum.Right })
+            {
+                var ride = new RiverRide(RideType.ForkTest);
+                ride.Strike(side, first);
+                ride.Strike(side == Drum.Left ? Drum.Right : Drum.Left, second);
+                ride.Tick(8.3);
+                Assert.AreEqual(Route.Undecided, ride.Course);
+                Assert.IsNull(ride.SelectedSide);
+                Assert.AreEqual(1, ride.Goods);
+                Assert.AreEqual(60, ride.Score);
+                ride.Strike(Drum.Right, 10);
+                ride.Tick(10.3);
+                Assert.AreEqual(Route.Shrine, ride.Course);
+            }
+        }
+
+        [TestCase(Drum.Left, 7.809)]
+        [TestCase(Drum.Right, 7.83)]
+        [TestCase(Drum.Center, 7.83)]
+        public void OnlyARecentOppositeStrikeCanCancelAChoice(Drum first, double time)
+        {
+            var ride = new RiverRide(RideType.ForkTest);
+            ride.Strike(first, time);
+            ride.Strike(Drum.Right, 7.85);
+            ride.Tick(8.3);
+            Assert.AreEqual(Route.Shrine, ride.Course);
+            Assert.AreEqual(60, ride.Score);
+        }
+
+        [Test]
+        public void AutomaticRouteWaitsForTheLastControllerInterval()
+        {
+            var ride = new RiverRide(RideType.ForkTest);
+            ride.Strike(Drum.Right, 10.16, 100);
+            ride.Tick(10.21, 100.03);
+            Assert.AreEqual(Route.Undecided, ride.Course);
+            ride.Tick(10.22, 100.05);
+            Assert.AreEqual(Route.Shrine, ride.Course);
+            Assert.False(ride.Defaulted);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void NoUnambiguousSideUsesGardenWithoutExtraPoints(bool chord)
