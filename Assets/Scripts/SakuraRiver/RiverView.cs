@@ -25,6 +25,12 @@ namespace TaikoRush
         float[] flashes;
         readonly Transform[] stands = new Transform[3];
         bool single;
+#if UNITY_EDITOR
+        public bool KeyboardMode { get; set; }
+#else
+        const bool KeyboardMode = false;
+#endif
+        string ExitHint => KeyboardMode ? "Esc   Exit" : "B   Exit";
         public float ModelWidth => drums[(int)Drum.Center].GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
 
         public void Setup(PracticeSettings settings)
@@ -108,7 +114,8 @@ namespace TaikoRush
                 if (forward.sqrMagnitude > .16f)
                     PositionSign(head.Position - Vector3.up * .12f, Quaternion.LookRotation(forward), 1.6f);
             }
-            string message = !head.Valid ? "Waiting for headset tracking" :
+            string message = KeyboardMode ? "Preparing keyboard controls" :
+                !head.Valid ? "Waiting for headset tracking" :
                 !right.Valid ? "Wake the right Touch controller" :
                 !left.Valid && !singleDrum ? "Wake the left Touch controller" :
                 "Look ahead and hold the sticks still at waist height";
@@ -124,7 +131,9 @@ namespace TaikoRush
                 if (targets[i].gameObject.activeSelf != selected) targets[i].gameObject.SetActive(selected);
             }
 
-            if (!ready) Text("CHECK TRACKING", "Bring your controllers back into view");
+            if (KeyboardMode)
+                Text(RideTitles[(int)selection], "A   Left      S   Center      D   Right\nEnter   Start      Tab   Change ride");
+            else if (!ready) Text("CHECK TRACKING", "Bring your controllers back into view");
             else if (kit.Mode == Mode.Calibration && single)
                 Text("FIRST STRIKE     /     A  Confirm     Y  Reset", "Try the center drum with your right hand");
             else if (kit.Mode == Mode.Calibration)
@@ -187,7 +196,8 @@ namespace TaikoRush
             string line = $"{ride.Score} pts     Combo {ride.Combo}     Spirit {ride.Spirit}     {grade}";
             string message;
             if (!tracked) message = "Check tracking    /    B   Exit";
-            else if (time < 3) message = "Strike as each jade ring lands    /    B   Exit";
+            else if (time < 3) message = KeyboardMode ? "A   Left      S   Center      D   Right      Esc   Exit" :
+                "Strike as each jade ring lands    /    B   Exit";
             else if (time >= ride.ChoiceTime - 4 && time < ride.ChoiceTime + 3)
             {
                 if (!ride.Fork) message = "Either side   /   Center   /   Same side";
@@ -200,7 +210,7 @@ namespace TaikoRush
             {
                 string place = ride.Course == Route.Undecided ? "Sakura River" :
                     ride.Defaulted ? "Garden (auto)" : ride.Course.ToString();
-                message = $"{place}     /     {(int)time / 60}:{(int)time % 60:00} of {ride.Duration / 60}:{ride.Duration % 60:00}     /     B   Exit";
+                message = $"{place}     /     {(int)time / 60}:{(int)time % 60:00} of {ride.Duration / 60}:{ride.Duration % 60:00}     /     {ExitHint}";
             }
             Text(line, message);
         }
@@ -210,9 +220,10 @@ namespace TaikoRush
             string next = ride.Course == Route.Garden ? "Try Shrine" :
                 ride.Course == Route.Shrine ? "Try Garden" : "Try the fork";
             string route = ride.Defaulted ? "Garden (auto)" : ride.Course.ToString();
+            string actions = KeyboardMode ? "Enter   Replay    /    Esc   Menu" : $"A   Replay    /    {feedback}    /    B   Menu";
             Text($"{route}  /  {ride.Score} pts  /  Best {ride.BestCombo}  /  Spirit {ride.Spirit}",
                 $"{ride.Perfects} Perfect    {ride.Goods} Good    {ride.Misses} Miss    /    {ride.Duration}s\n" +
-                $"A   Replay    /    {feedback}    /    B   Menu    /    {next}");
+                $"{actions}    /    {next}");
         }
 
         public void ShowQuestion(Playtest survey) => Text(survey.Question, survey.Options);

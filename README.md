@@ -9,9 +9,24 @@ Play **Petal Current**, a two-minute taiko and electronic instrumental for stand
 1. Install Unity 6000.7.0f1 with Android Build Support, the Android SDK and NDK tools, and OpenJDK.
 2. Open the repository root in Unity Hub and let Unity restore the packages.
 3. In **File → Build Profiles**, select **Meta Quest** and choose **Switch Profile** if needed.
-4. Open [Bootstrap.unity](Assets/Scenes/Bootstrap.unity) for Play Mode. This is the single game entry point. It loads [SakuraRiver.unity](Assets/Scenes/SakuraRiver.unity) additively. The Editor can run the automated replays without controllers. Interactive calibration needs tracked hardware.
+4. For tracked Play Mode, open [Bootstrap.unity](Assets/Scenes/Bootstrap.unity) and press Play. Bootstrap loads [SakuraRiver.unity](Assets/Scenes/SakuraRiver.unity) additively. To try the game without a headset, see [Play with a keyboard in Unity](#play-with-a-keyboard-in-unity).
 
 The [Meta Quest profile](Assets/Settings/Build%20Profiles/Meta%20Quest.asset) uses OpenXR, Vulkan, IL2CPP and ARM64. Its scene list starts with Bootstrap. The Android application ID remains `com.refraktometr1.vrproject`, so installing this build updates the existing app with that ID. [Main.unity](Assets/Scenes/Main.unity) remains the original floor-tracking reference in the global scene list.
+
+## Play with a keyboard in Unity
+
+Exit Play Mode and choose **Taiko Rush → Play with Keyboard**. This starts Bootstrap, places the kit automatically and uses a fixed camera. Click inside the **Game** view to focus it. No headset or simulator is required.
+
+| Keyboard | Action |
+| --- | --- |
+| **A**, **S**, **D** | Strike the left, center and right drums. Release and tap again for each beat. |
+| **Tab** | In practice, switch between the full song, Fork Test and Straight Test. |
+| **Enter** | Start the selected ride or replay it after the finish. |
+| **Esc** | Return to practice from a ride or the finish screen. |
+
+For a quick run, press **Tab** once to choose **Fork Test**, then **Enter**. Tap **A → S → A** or **D → S → D** as the rings land at 8, 9 and 10 seconds. Try the other side on replay.
+
+Stop Play Mode to return to the usual scene and Touch controls. The keyboard run skips the reach check and headset survey. Use a Quest to judge tracking, comfort and haptics.
 
 ## Play on Quest
 
