@@ -1,6 +1,6 @@
-# Sakura River practice checks
+# Sakura River headset checks
 
-Run these checks on the same standalone APK. Record headset model, build identifier, posture, controller tracking issues and any changes made to the kit. This checklist pairs with the [controls and build instructions](../README.md).
+Run these checks and the [river playtest](RiverPlaytest.md) on the same standalone APK. Record headset model, build identifier, posture, controller tracking issues and any changes made to the kit. This checklist pairs with the [controls and build instructions](../README.md).
 
 ## Automated checks
 
@@ -11,13 +11,13 @@ For command-line verification on Windows, set `$unity` to the Unity 6000.7.0f1 E
 ```powershell
 New-Item -ItemType Directory -Force -Path Logs | Out-Null
 foreach ($suite in @('EditMode', 'PlayMode')) {
-    $arguments = "-batchmode -nographics -projectPath . -buildTarget Android -runTests -testPlatform $suite -testFilter TaikoRush.Tests -testResults Logs/$suite.xml -logFile Logs/$suite.log"
+    $arguments = "-batchmode -nographics -projectPath . -activeBuildProfile `"Assets/Settings/Build Profiles/Meta Quest.asset`" -runTests -testPlatform $suite -testFilter TaikoRush.Tests -testResults Logs/$suite.xml -logFile Logs/$suite.log"
     $process = Start-Process -FilePath $unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     if ($process.ExitCode -ne 0) { throw "$suite failed. Read Logs/$suite.log" }
 }
 ```
 
-The [build entry point](../Assets/Editor/QuestBuild.cs) also runs in batch mode with `-batchmode -nographics -quit -projectPath . -buildTarget Android -executeMethod TaikoRush.EditorTools.QuestBuild.Build`. Append `-taikoDevelopment` for per-hit diagnostics. The default build omits per-hit logging.
+The [build entry point](../Assets/Editor/QuestBuild.cs) also runs in batch mode with `-batchmode -nographics -quit -projectPath . -activeBuildProfile "Assets/Settings/Build Profiles/Meta Quest.asset" -executeMethod TaikoRush.EditorTools.QuestBuild.Build`. Append `-taikoDevelopment` for per-hit diagnostics. The default build omits per-hit logging.
 
 ## GitHub Actions
 
@@ -54,4 +54,4 @@ The exact distances are covered by the Edit Mode replay. On hardware, compare th
 
 For a development build, use `adb logcat -s Unity` and look for `[Taiko]`. Keep the check number, hand, drum, activity, visible contact location, expected and observed hit counts and steps to reproduce. Check logs for repeated IDs or state entries. Note any missed vibration separately from a failed strike.
 
-Phase 1 device validation remains open until these checks pass on Quest. Pose replays cannot verify physical reach, speaker response or how a controller pulse feels.
+Device validation remains open until these checks pass on Quest. Pose replays cannot verify physical reach, speaker response or how a controller pulse feels.

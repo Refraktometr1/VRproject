@@ -15,7 +15,12 @@ namespace TaikoRush
             Container.BindInstance(settings);
             Container.BindInstance(actions);
             Container.BindInstance(view);
-            Container.BindInterfacesAndSelfTo<TouchInput>().AsSingle();
+#if UNITY_EDITOR
+            if (KeyboardInput.Enabled)
+                Container.BindInterfacesAndSelfTo<KeyboardInput>().AsSingle();
+            else
+#endif
+                Container.BindInterfacesAndSelfTo<TouchInput>().AsSingle();
             Container.Bind<PracticeKit>().FromInstance(
                 new PracticeKit(settings.releaseHeight, settings.practiceMargin, settings.singleDrum));
             Container.Bind<CalibrationService>().FromInstance(

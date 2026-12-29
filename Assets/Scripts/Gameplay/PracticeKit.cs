@@ -42,12 +42,12 @@ namespace TaikoRush
             Mode = mode;
             Guide.Reset();
             // A swing started in free practice cannot answer the first prompt.
-            if (mode == Mode.Guided) Invalidate();
+            if (mode == Mode.Guided || mode == Mode.Ride || mode == Mode.Finish) Invalidate();
         }
 
         public bool Step(double time, Grip left, Grip right, float angle, float length)
         {
-            if (!Placed || Mode == Mode.Waiting) return false;
+            if (!Placed || Mode == Mode.Waiting || Mode == Mode.Finish) return false;
             // A guided stroke must start and finish with both controllers tracked.
             // Discard the other hand's history too, so recovery cannot bridge a gap.
             if (Mode == Mode.Guided && (!left.Valid || !right.Valid))

@@ -902,6 +902,12 @@ MonoBehaviour:
   sign: {fileID: 1968079410}
   heading: {fileID: 1968079409}
   detail: {fileID: 1968079408}
+  deck: {fileID: 540077057}
+  water: {fileID: 413592044}
+  west: {fileID: 1070682882}
+  east: {fileID: 1412090856}
+  gate: {fileID: 428341083}
+  song: {fileID: 8300000, guid: 26f96ddb353341c3acd43f716f03601d, type: 3}
 --- !u!4 &1052631188
 Transform:
   m_ObjectHideFlags: 0
